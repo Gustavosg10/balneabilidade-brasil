@@ -8,7 +8,7 @@ BASE_URL = "https://arcgis.cetesb.sp.gov.br/server/rest/services/Hosted/Praias/F
 
 PARAMS = {
     "where": "1=1",
-    "outFields": "municipio,praia,ugrhi,classificacao_texto,qualidade,data_amostra_inicio,data_amostra_final,data_atual,ordem,id_praia",
+    "outFields": "*",
     "orderByFields": "ordem ASC",
     "returnGeometry": "false",
     "f": "json",
@@ -23,6 +23,15 @@ def formatar_data_ms(timestamp_ms):
         return None
     dt = datetime.fromtimestamp(timestamp_ms / 1000.0, tz=FUSO_BR)
     return dt.strftime("%d/%m/%Y")
+
+
+def extrair_localizacao(attr):
+    """Busca o endereço/ponto de coleta independentemente do nome da coluna na CETESB."""
+    for chave in ("localizacao", "LOCALIZACAO", "endereco", "ENDERECO", "local", "LOCAL", "ponto", "PONTO"):
+        valor = attr.get(chave)
+        if valor and str(valor).strip():
+            return str(valor).strip()
+    return ""
 
 
 def coletar_balneabilidade():
@@ -58,6 +67,7 @@ def coletar_balneabilidade():
             "id": attr.get("id_praia"),
             "ordem": attr.get("ordem"),
             "praia": (attr.get("praia") or "").strip(),
+            "localizacao": extrair_localizacao(attr),
             "ugrhi": (attr.get("ugrhi") or "").strip(),
             "status": (attr.get("classificacao_texto") or "").strip(),
             "propria": bool(attr.get("qualidade") == 1),
